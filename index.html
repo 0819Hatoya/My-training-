@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MY Workout Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,8 +11,8 @@
 :root{--bg:#fff;--card:#fff;--ink:#3b3b4f;--mute:#9a9ab0;--line:#e6e6ef;--coral:#ff6b4a;--coral-d:#d9472a;--sky:#38a8ff;--sky-d:#1c82d6;--sun:#ffc83d;--sun-d:#d99d0a;--mint:#2bc98e;--mint-d:#14a06e;--rose:#ff4b5c;--rose-d:#d42d3f;--gray:#e6e6ef;--gray-d:#c7c7d6;--font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#15151f;--card:#1e1e2b;--ink:#f1f1f8;--mute:#8b8ba3;--line:#2e2e42;--gray:#2a2a3b;--gray-d:#1b1b27;color-scheme:dark}}
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:700;-webkit-text-size-adjust:100%}
-#app{position:relative;max-width:520px;margin:0 auto;min-height:100dvh;padding-bottom:96px}
+html,body{margin:0;overflow-x:hidden;max-width:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:700;-webkit-text-size-adjust:100%}
+#app{position:relative;max-width:520px;margin:0 auto;min-height:100dvh;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));overflow-x:clip}
 .view{display:none}.view.on{display:block}
 svg{display:block}
 b{font-weight:900}
@@ -346,12 +346,17 @@ function openNode(n){
 
 /* ---------- セッション ---------- */
 var ses=$('#ses'),S=null;
-function pending(){var l=getLog(S.date),r=null;(st.menu[String(S.day)]||[]).some(function(e){if(((l&&l.sets[e.id])||[]).length<(e.sets||3)){r=e;return true;}});return r;}
+var PEX={id:'__practice',name:'プッシュアップ',part:'練習',sets:3};
+function pending(){if(S&&S.practice)return PEX;var l=getLog(S.date),r=null;(st.menu[String(S.day)]||[]).some(function(e){if(((l&&l.sets[e.id])||[]).length<(e.sets||3)){r=e;return true;}});return r;}
 function totals(){var l=getLog(S.date),t=0,d=0;(st.menu[String(S.day)]||[]).forEach(function(e){var k=e.sets||3;t+=k;d+=Math.min(k,((l&&l.sets[e.id])||[]).length);});return {t:t,d:d};}
 function prevOf(exId,t){var best=null;st.logs.forEach(function(l){if(l.date<t&&l.sets[exId]&&l.sets[exId].length&&(!best||l.date>best.date))best=l;});return best?best.sets[exId]:null;}
 function openSession(n){
  var c=calc();getLog(n.date,true,n.day);
  S={date:n.date,day:n.day,xp0:c.xp,lv0:levelOf(c.xp).lv,draft:null,draftFor:null,streak0:streak().cur};
+ ses.classList.add('on');document.body.style.overflow='hidden';renderSes(false);
+}
+function openPractice(){
+ S={date:ds(new Date()),day:0,xp0:0,lv0:1,draft:null,draftFor:null,streak0:0,practice:true,pc:0};
  ses.classList.add('on');document.body.style.overflow='hidden';renderSes(false);
 }
 function closeSession(){camStop();ses.classList.remove('on');ses.innerHTML='';document.body.style.overflow='';S=null;renderPath();}
@@ -362,12 +367,12 @@ function renderSes(anim){
  if(S.draftFor===ex.id&&S.draft!=null)v=S.draft;else if(arr.length)v=arr[arr.length-1];else if(prev&&prev.length)v=prev[Math.min(c,prev.length-1)];else v=10;
  S.draftFor=ex.id;S.draft=v;
  var dots='';for(var i=0;i<n;i++)dots+='<i class="'+(i<c?'on':i===c?'cur':'')+'"></i>';
- var hint=(arr.length?'今回: '+arr.join('・')+'回　':'')+(prev&&prev.length?'前回: '+prev.join('・')+'回':(arr.length?'':'初回'));
+ var hint=S.practice?('練習: '+S.pc+' セット　記録は保存されません'):(arr.length?'今回: '+arr.join('・')+'回　':'')+(prev&&prev.length?'前回: '+prev.join('・')+'回':(arr.length?'':'初回'));
  ses.innerHTML='<div class="s-top"><div class="s-x" id="sx" aria-label="閉じる">'+ic('close',26)+'</div><div class="pg"><i id="pgi" style="width:'+(tt.t?tt.d/tt.t*100:0)+'%"></i></div></div>'+
   '<div class="s-body"><div class="card" id="card"><div class="pchip">'+esc(ex.part)+'</div><div class="exn">'+esc(ex.name)+'</div><div class="sets">'+dots+'</div>'+
   '<div class="cbx" id="camBox"></div><div class="stp"><div class="b3 sky round" id="mn" aria-label="減らす">'+ic('minus',28)+'</div><div class="num" id="nv" contenteditable="true" inputmode="numeric" enterkeyhint="done">'+v+'</div><div class="b3 sky round" id="pl" aria-label="増やす">'+ic('plus',28)+'</div></div>'+
   '<div class="unit">回</div><div class="hint">'+esc(hint)+'</div></div></div>'+
-  '<div class="s-bot">'+(hasSets(l)?'<div class="b3 ghost" id="un">'+ic('undo',20)+'取り消し</div>':'')+'<div class="b3" id="rec">記録</div></div>';
+  '<div class="s-bot">'+(hasSets(l)&&!S.practice?'<div class="b3 ghost" id="un">'+ic('undo',20)+'取り消し</div>':'')+'<div class="b3" id="rec">記録</div></div>';
  var nv=$('#nv');
  camMount(ex);
  btn($('#sx'),closeSession);
@@ -393,6 +398,7 @@ var busy=false;
 function record(){
  if(busy||!S)return;var nv=$('#nv'),v=parseInt(numText(nv.textContent),10);if(document.activeElement===nv)nv.blur();
  if(!v||v<1){nv.classList.remove('err');void nv.offsetWidth;nv.classList.add('err');return;}
+ if(S.practice){busy=true;S.pc++;S.draft=0;S.draftFor=null;tone([660,880,1100]);var f0=document.createElement('div');f0.className='xpf';f0.textContent='練習 '+S.pc+' セット';f0.style.bottom='96px';ses.appendChild(f0);setTimeout(function(){f0.remove();},950);var cd0=$('#card');cd0.classList.add('out');setTimeout(function(){busy=false;renderSes(true);},260);return;}
  var ex=pending();if(!ex)return;var l=getLog(S.date,true,S.day);
  if(!l.sets[ex.id])l.sets[ex.id]=[];
  l.sets[ex.id].push(v);l.hist.push(ex.id);if(l.hist.length>300)l.hist.shift();S.draft=v;
@@ -504,8 +510,10 @@ function openAdd(){
 /* ---------- 設定 ---------- */
 function renderSet(){
  var h='<div class="h1">設定</div><div class="box" style="padding:4px 16px"><div class="set"><span>効果音</span><div class="sw'+(st.sound?' on':'')+'" id="swS" role="switch" aria-checked="'+(!!st.sound)+'" tabindex="0"><i></i></div></div></div>';
+ h+='<div class="lb">練習</div><div class="box"><div class="b3 sky" id="prac">プッシュアップ練習</div><div class="hint" style="margin-top:8px;text-align:left">いつでも開始。記録とXPには入りません</div></div>';
  h+='<div class="lb">データ</div><div class="box"><div class="b3 ghost" id="xOut">書き出し</div><div class="inp ta" id="xBox" style="display:none;margin-top:12px"><div class="ed" id="xEd" contenteditable="true" spellcheck="false"></div></div><div class="lb" style="margin-top:14px">読み込み</div><div class="inp ta" id="xIn"><div class="ph">貼り付け</div><div class="ed" id="xInE" contenteditable="true" spellcheck="false"></div></div><div class="b3 sky off" id="xGo">読み込み</div></div>';
  $('#setv').innerHTML=h;
+ btn($('#prac'),openPractice);
  btn($('#swS'),function(){st.sound=!st.sound;$('#swS').classList.toggle('on',st.sound);$('#swS').setAttribute('aria-checked',!!st.sound);save();if(st.sound)tone([660,880]);});
  btn($('#xOut'),function(){var txt=JSON.stringify({menu:st.menu,logs:st.logs,seq:st.seq});var b=$('#xBox'),e=$('#xEd');b.style.display='';e.textContent=txt;try{navigator.clipboard.writeText(txt).then(function(){toast('コピーしました');},function(){toast('選択してコピー');});}catch(x){toast('選択してコピー');}var r=document.createRange();r.selectNodeContents(e);var se=getSelection();se.removeAllRanges();se.addRange(r);});
  var ie=$('#xInE'),ib=$('#xIn'),go=$('#xGo');
