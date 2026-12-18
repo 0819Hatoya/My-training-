@@ -1,0 +1,11 @@
+{
+  "name": "MY Workout Quest",
+  "short_name": "MY Quest",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "ja"
+}
